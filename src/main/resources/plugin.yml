@@ -10,7 +10,15 @@ commands:
     description: Master administrative command for EXeaEntityCore
     aliases: [ex]
     permission: exea.admin
+  ost:
+    description: Turn boss music (EXea soundtracks) on or off for yourself
+    usage: /ost [on|off]
+    aliases: [bossmusic]
+    permission: exea.ost
 permissions:
+  exea.ost:
+    description: Use /ost to switch boss music for yourself
+    default: true
   exea.admin:
     description: Full administrative control over EXeaEntityCore
     default: op

@@ -41,6 +41,11 @@ public class DisplayRenderer {
     }
 
     /** How far above the carrier the riding bones sit (0 for display carriers; measured to be sure). */
+    /** The invisible display all bones ride (null before spawn / after removal). Changes on a respawn. */
+    public ItemDisplay getCarrier() {
+        return carrier;
+    }
+
     public float getRiderOffset() {
         return riderOffset;
     }

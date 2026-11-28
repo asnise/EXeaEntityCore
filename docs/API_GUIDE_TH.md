@@ -27,7 +27,7 @@ depend: [EXeaEntityCore]        # ต้องมี EXea ถึงจะรั�
 ```kotlin
 // แบบ 1: ผ่าน Maven ในเครื่อง ต้องรัน `gradlew publishToMavenLocal` ใน EXeaEntityCore/ ก่อน
 repositories { mavenLocal() }
-dependencies { compileOnly("com.exea:exea-entity-core-api:1.1.0") }
+dependencies { compileOnly("com.exea:exea-entity-core-api:1.2.0") }
 
 // แบบ 2: ชี้ไปที่ jar ของปลั๊กอินตรงๆ
 dependencies { compileOnly(files("../server/plugins/EXeaEntityCore.jar")) }
@@ -294,9 +294,106 @@ public void onAnimationEvent(EXeaAnimationEventTriggerEvent event) {
 - `getTriggerLocation()` คือตำแหน่งของ bone ที่ใส่ใน `bone=` ถ้าไม่ใส่จะอยู่สูงจากตัวม็อบ 1 บล็อก
 - บรรทัด `hit`/`sound`/`particle` ก็ส่ง event นี้ด้วย (tag = ข้อความทั้งบรรทัด)
 - ดาเมจจาก `hit` วิ่งผ่าน `EXeaEntityDamageEvent` โดย `getSkillId()` = ชื่อท่า (หัวข้อ 5) จึงปรับหรือยกเลิกได้
-- แก้ท่าแล้วต้อง export ใหม่ (`update-exea.bat` หรือ `exea_exporter.js ... --server` แล้วพิมพ์ `/exea reload`)
+- แก้ท่าแล้วต้อง export ใหม่ (`node tools/exporter/exea_exporter.js "<ไฟล์>.bbmodel" <id> --server <plugins/EXeaEntityCore>` แล้วพิมพ์ `/exea reload`)
 
-## 8. ฆ่า / ลบ / ย้าย
+## 8. เล่น Effect (ควัน แสง พื้นแตก วงเตือน)
+
+Effect preset คือไฟล์ JSON ที่รวม "ชั้น" (layer) หลายชั้นไว้ด้วยกัน เช่น อนุภาค บล็อกปลิว คลื่นพื้น วงเตือน เสียง
+ใน jar มีให้แล้ว 16 ตัว (`ground_slam`, `shockwave`, `beam`, `aura_loop`, `telegraph_circle` ...)
+ทำเพิ่มเองได้ที่ `plugins/EXeaEntityCore/effects/<id>.json` (รูปแบบไฟล์อยู่ใน [`FORMATS.md`](FORMATS.md#1-effect-presets)
+หรือแก้ด้วย EXea Studio โหมด Effects)
+
+เล่นได้ 3 ทาง:
+- **จากท่าใน Blockbench:** ใส่บรรทัด `fx ground_slam bone=hand_r scale=1.5` ในช่อง Timeline (หัวข้อ 7)
+- **ในเกม:** `/exea fx ground_slam 1.5` (เล่นตรงหน้าเรา), `/exea fx list` ดูทั้งหมด
+- **จากโค้ด:**
+
+```java
+EXeaAPI exea = EXeaAPI.getInstance();
+exea.playEffect("ground_slam", where, EffectOptions.create().scale(1.5).yaw(player.getYaw()));   // ที่ตำแหน่ง
+boss.playEffect("smoke_trail", "hand_r");                                    // ติดกระดูก ขยับตามท่า
+EffectHandle aura = boss.playEffect("aura_loop", null);                      // ติดตัวม็อบ (null = ไม่ใช้กระดูก)
+exea.playEffect("beam", boss.getDriver(), EffectOptions.create().target(player));   // ลำแสงจากบอสไปหาผู้เล่น
+aura.stop();                                                                 // effect แบบวนต้องสั่งหยุดเอง
+```
+
+เพิ่มชนิด layer ของเราเองได้ แล้วใช้ใน JSON เป็น `{"type": "lightning"}`:
+```java
+exea.registerEffectLayer("lightning", ctx ->
+        ctx.getLocation().getWorld().strikeLightningEffect(ctx.getLocation()));
+```
+- effect ไม่แก้โลกจริง บล็อกที่ปลิวเป็นแค่ display ชั่วคราว หมด effect หรือปิดปลั๊กอินก็หายเอง
+- ถ้าเกินงบใน `config.yml` `effects:` effect จะลดจำนวนลงเอง ไม่ error
+
+## 9. สกิล / Moveset / Phase
+
+ใส่ไฟล์ `models/<id>_moveset.json` ให้โมเดลแล้ว โมเดลจะมีสกิล (ท่า + เงื่อนไข + cooldown + action ตามเวลา
+เช่น ตีเป็นวง ยิงกระสุน พุ่ง วาร์ป เรียกลูกน้อง) และ phase ตาม HP โดย EXea เลือกสกิลเองได้ทันทีโดยไม่ต้องเขียนโค้ด
+(รูปแบบไฟล์: [`FORMATS.md`](FORMATS.md#2-movesets), ตัวอย่างเต็ม: [`examples/void_overseer_moveset.json`](examples/void_overseer_moveset.json),
+หรือแก้ด้วย EXea Studio โหมด Entity)
+
+**สั่งสกิลเอง** (ปิด AI เลือกสกิลก่อน ไม่อย่างนั้น EXea จะเลือกแข่งกับเรา):
+```java
+EXeaEntity boss = EXeaAPI.getInstance().spawn("void_overseer", where, SpawnOptions.create().autoSkills(false));
+if (!boss.castSkill("slam", player)) {
+    // false = ไม่มีสกิลนี้ / ติด cooldown / มีสกิลอื่นเล่นอยู่ / มีปลั๊กอินยกเลิก
+}
+boss.getCooldown("slam");        // วินาทีที่เหลือ
+boss.getCurrentSkill();          // สกิลที่กำลังเล่น หรือ null
+boss.getPhase();                 // id ของ phase ตอนนี้
+boss.setAutoSkills(true);        // ให้ EXea เลือกเองอีกครั้ง
+```
+
+**ฟัง event ของสกิล:**
+```java
+@EventHandler
+public void onSkillCast(EXeaSkillCastEvent event) {
+    if (event.getSkillId().equals("ult") && event.getTarget() instanceof Player p) {
+        p.sendMessage("§cบอสกำลังชาร์จท่าไม้ตาย!");
+    }
+    // event.setCancelled(true) = ห้ามสกิลนี้
+}
+
+@EventHandler
+public void onPhase(EXeaPhaseChangeEvent event) {
+    Bukkit.broadcastMessage("§5" + event.getEntity().getModelId() + " เข้า phase " + event.getTo());
+}
+
+@EventHandler
+public void onSkillTag(EXeaSkillEvent event) {   // action "event" ในไฟล์ moveset
+    if (event.getTag().equals("spawn_adds")) {
+        event.getLocation().getWorld().spawnEntity(event.getLocation(), EntityType.ZOMBIE);
+    }
+}
+```
+
+**เพิ่ม action ของเราเอง** แล้วใช้ในไฟล์ moveset เป็น `{"type": "chain_lightning", ...}`:
+```java
+exea.registerSkillAction("chain_lightning", ctx -> {
+    if (ctx.getTarget() != null) ctx.getTarget().getWorld().strikeLightning(ctx.getTarget().getLocation());
+});
+```
+- ดาเมจจากสกิลวิ่งผ่าน `EXeaEntityDamageEvent` โดย `getSkillId()` = id ของสกิล (หัวข้อ 5)
+- `EXeaSkillEndEvent` บอกว่าสกิลจบแบบไหน (`FINISHED`, `CANCELLED`, `INTERRUPTED`, `DIED`)
+- ทดสอบในเกม: `/exea skill list`, `/exea skill <id>`, `/exea skill manual|auto|cancel`
+
+## 10. หลอดเลือดและเพลงบอส
+
+**หลอดเลือด** มี 3 แบบ ผสมกันได้: `text` (ข้อความลอยเหนือโมเดล), `name` (ป้ายชื่อของ vanilla), `bossbar`
+ตั้งได้ที่ meta `health_bar` ของโมเดล, `config.yml` `health_bar:` หรือรายตัวจากโค้ด:
+```java
+EXeaAPI.getInstance().spawn("void_overseer", where, SpawnOptions.create().healthBar("text", "bossbar"));
+boss.setHealthBar("none");       // ซ่อน
+```
+
+**เพลงบอส (OST):** ใส่ไฟล์ `models/<id>_ost.json` แล้วผู้เล่นใกล้บอสจะได้ยินเพลง และเพลงเปลี่ยนตาม phase เอง
+(รูปแบบไฟล์ + วิธีแปลงไฟล์เสียง: [`FORMATS.md`](FORMATS.md#3-soundtracks-modelsid_ostjson))
+```java
+boss.setMusicEnabled(false);     // ปิดเพลงตัวนี้ เช่น ปลั๊กอินเราเล่นเพลงเอง
+```
+ผู้เล่นปิดเพลงให้ตัวเองได้ด้วย `/ost off` (เปิดคืน `/ost on`) ส่วนแอดมินปิดทั้งเซิร์ฟด้วย config `ost.enabled: false`
+
+## 11. ฆ่า / ลบ / ย้าย
 
 ```java
 e.kill();      // ตายแบบปกติ: DeathEvent → ท่าตาย → RemoveEvent(DIED)
@@ -310,7 +407,7 @@ for (EXeaEntity x : EXeaAPI.getInstance().getAll()) {
 - ย้ายบอส: เรียก `e.getDriver().teleport(loc)` ได้ตามปกติ ข้ามโลกก็ได้ เพราะกระดูกไม่ได้เกาะอยู่บนตัวขับ
 - `/kill` ใส่ตัวขับก็ยังส่ง `EXeaEntityDeathEvent` ให้ (killer = คนที่ตีล่าสุด)
 
-## 9. ข้อควรระวัง
+## 12. ข้อควรระวัง
 
 - **ไม่มี `EntityDeathEvent`** สำหรับโมเดล EXea ให้ใช้ `EXeaEntityDeathEvent` (นับเควสต์ นับ kill แจกรางวัล)
 - อย่าเก็บ `EXeaEntity` ไว้นานโดยไม่เช็ก `isValid()`
@@ -319,4 +416,5 @@ for (EXeaEntity x : EXeaAPI.getInstance().getAll()) {
   `getAttacker()` จะเป็น `null` (คนยิงหาได้จาก `EntityDamageByEntityEvent` ปกติ ส่วนใน `getDamageByAttacker()`
   ดาเมจจะนับให้คนยิง) ไฟหรือตกที่สูงไม่ทำให้ event นี้เกิด
 - ทุกการเรียกต้องอยู่บน main thread
-- ทดสอบได้ด้วยคำสั่ง: `/exea spawn <id>`, `/exea anim play <ท่า>`, `/exea bone <bone>`, `/exea stats`, `/exea kill`
+- ทดสอบได้ด้วยคำสั่ง: `/exea spawn <id>`, `/exea anim play <ท่า>`, `/exea bone <bone>`, `/exea fx <id>`,
+  `/exea skill <id>`, `/exea healthbar <แบบ>`, `/exea ost`, `/exea stats`, `/exea kill`

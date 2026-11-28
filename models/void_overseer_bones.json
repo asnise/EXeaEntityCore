@@ -15,7 +15,8 @@
     ],
     "custom_model_data": 1001,
     "element_count": 0,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "torso",
@@ -33,7 +34,8 @@
     ],
     "custom_model_data": 1002,
     "element_count": 12,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "core",
@@ -51,7 +53,8 @@
     ],
     "custom_model_data": 1003,
     "element_count": 5,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "head_options",
@@ -69,7 +72,8 @@
     ],
     "custom_model_data": 1004,
     "element_count": 0,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "head_1_riftarbiter",
@@ -87,7 +91,8 @@
     ],
     "custom_model_data": 1005,
     "element_count": 9,
-    "visible": false
+    "visible": false,
+    "mesh_scale": 1
   },
   {
     "name": "head_2_singularitymonolith",
@@ -105,7 +110,8 @@
     ],
     "custom_model_data": 1006,
     "element_count": 8,
-    "visible": false
+    "visible": false,
+    "mesh_scale": 1
   },
   {
     "name": "head_3_voidreaper",
@@ -123,7 +129,8 @@
     ],
     "custom_model_data": 1007,
     "element_count": 9,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "shoulder_l",
@@ -141,7 +148,8 @@
     ],
     "custom_model_data": 1008,
     "element_count": 4,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "shoulder_r",
@@ -159,12 +167,13 @@
     ],
     "custom_model_data": 1009,
     "element_count": 4,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "arm_l",
     "original_name": "arm_l",
-    "parent": "torso",
+    "parent": "shoulder_l",
     "origin": [
       13,
       35,
@@ -177,7 +186,8 @@
     ],
     "custom_model_data": 1010,
     "element_count": 3,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "hand_l",
@@ -195,7 +205,8 @@
     ],
     "custom_model_data": 1011,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "thumb_l",
@@ -213,7 +224,8 @@
     ],
     "custom_model_data": 1012,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "index_l",
@@ -231,7 +243,8 @@
     ],
     "custom_model_data": 1013,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "middle_l",
@@ -249,7 +262,8 @@
     ],
     "custom_model_data": 1014,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "ring_l",
@@ -267,12 +281,13 @@
     ],
     "custom_model_data": 1015,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "arm_r",
     "original_name": "arm_r",
-    "parent": "torso",
+    "parent": "shoulder_r",
     "origin": [
       -13,
       35,
@@ -285,7 +300,8 @@
     ],
     "custom_model_data": 1016,
     "element_count": 3,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "hand_r",
@@ -303,7 +319,8 @@
     ],
     "custom_model_data": 1017,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "thumb_r",
@@ -321,7 +338,8 @@
     ],
     "custom_model_data": 1018,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "index_r",
@@ -339,7 +357,8 @@
     ],
     "custom_model_data": 1019,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "middle_r",
@@ -357,7 +376,8 @@
     ],
     "custom_model_data": 1020,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "ring_r",
@@ -375,7 +395,8 @@
     ],
     "custom_model_data": 1021,
     "element_count": 2,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1
   },
   {
     "name": "orbiters",
@@ -393,6 +414,7 @@
     ],
     "custom_model_data": 1022,
     "element_count": 4,
-    "visible": true
+    "visible": true,
+    "mesh_scale": 1.084
   }
 ]

@@ -24,6 +24,8 @@ public final class SpawnOptions {
     private String displayName;
     private Boolean nameVisible;
     private EXeaBehavior behavior;
+    private Boolean autoSkills;
+    private java.util.List<String> healthBar;
 
     public static SpawnOptions create() {
         return new SpawnOptions();
@@ -82,10 +84,37 @@ public final class SpawnOptions {
         return this;
     }
 
+    /**
+     * How this entity shows its health: any of {@code "text"} (floating text above the model),
+     * {@code "name"} (vanilla name tag), {@code "bossbar"}, or {@code "none"}. Default: meta
+     * {@code health_bar}, then config {@code health_bar.type}. Format and boss bar colour come from the meta.
+     */
+    public SpawnOptions healthBar(String... types) {
+        this.healthBar = types == null ? null : java.util.List.of(types);
+        return this;
+    }
+
+    public java.util.List<String> healthBar() {
+        return healthBar;
+    }
+
     /** Behavior for this one entity; wins over {@link EXeaAPI#registerBehavior}. */
     public SpawnOptions behavior(EXeaBehavior behavior) {
         this.behavior = behavior;
         return this;
+    }
+
+    /**
+     * For a model with a moveset: true (default) = EXea's AI picks and casts skills; false = skills run
+     * only when your plugin calls {@link EXeaEntity#castSkill}. Same as {@code "ai": {"mode": "manual"}}.
+     */
+    public SpawnOptions autoSkills(boolean autoSkills) {
+        this.autoSkills = autoSkills;
+        return this;
+    }
+
+    public Boolean autoSkills() {
+        return autoSkills;
     }
 
     public EntityType driver() {

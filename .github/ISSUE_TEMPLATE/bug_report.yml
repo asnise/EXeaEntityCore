@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: EXea version
-      placeholder: "1.1.0 (from /version EXeaEntityCore)"
+      placeholder: "1.2.0 (from /version EXeaEntityCore)"
     validations:
       required: true
   - type: input

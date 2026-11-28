@@ -11,3 +11,61 @@ resource_pack:
   # Ticks after join before sending. Keep it later than other plugins that call setResourcePack
   # (that call replaces every pack); EXea adds its pack on top with addResourcePack.
   send_delay_ticks: 40
+
+# Effect presets (effects/*.json, docs/FORMATS.md). Limits keep big effects from hurting the server:
+# when one is reached, layers spawn fewer pieces instead of failing.
+effects:
+  # Display entities (flying blocks, waves, decals, plates, models) alive at once for one effect.
+  max_entities_per_effect: 48
+  # The same, for all effects on the server.
+  max_entities: 600
+  # Particles sent per tick across all effects; above it, bursts are thinned.
+  max_particles_per_tick: 4000
+  # Players further than this (blocks) get no effect particles.
+  view_distance: 48
+  # Decal layers (cracks, scorch marks, circles drawn as flat plates on the ground). Off: the layers
+  # stay in the effect files but draw nothing. true = draw them.
+  decals: false
+  # Flying blocks (debris layers) are chunks of the real floor around the impact: full blocks only, never
+  # plants, chests or the effect's own "block" list. false = use each effect's "block" list.
+  debris_from_ground: true
+
+# Health display of EXea entities. A model's <id>_meta.json "health_bar" overrides any key here, a
+# plugin's SpawnOptions.healthBar(...) / EXeaEntity.setHealthBar(...) overrides the type for one entity,
+# and /exea healthbar <types> changes the nearest one in game.
+health_bar:
+  # One or more of: text (floating text above the model, never hidden by it), name (vanilla name tag
+  # at the driver's head), bossbar, none.
+  type: [text]
+  # Placeholders: {name} {hp} {max} {percent} {bar} {phase}; & colour codes.
+  # {bar} = ||||||||||  (green/yellow/red), {hp}/{max} = 900/900. Put in the ones you want, e.g.
+  # "{name} {bar}" (bar only), "{name} {bar} &f{hp}&7/&f{max}" (both), "{name} &f{percent}%".
+  format: "{name} &f{hp}&7/&f{max}"
+  bar_length: 20
+  bar_char: "|"
+  bossbar:
+    title: "{name}  &f{hp} / {max}"
+    # pink, blue, red, green, yellow, purple, white
+    color: red
+    # solid, segmented_6, segmented_10, segmented_12, segmented_20
+    style: segmented_10
+    # Players this close (blocks) see the boss bar.
+    radius: 48
+
+# Soundtracks: a model with models/<id>_ost.json plays its music to players near it, switching
+# track with its moveset phases (docs/FORMATS.md §3). Models without the file are silent.
+# Players turn it off for themselves with /ost off; /exea ost off mutes one entity.
+ost:
+  enabled: true
+
+# Live link: EXea Studio (or another tool) uploads models / movesets / effects and runs test commands
+# (reload, spawn, cast a skill, play an effect) on this running server over HTTP, on the
+# resource_pack.port. Off by default. Every request needs the token.
+live_link:
+  enabled: false
+  # At least 16 characters. Treat it like a password: whoever has it can upload EXea files and reload.
+  token: ""
+  # false = only tools on this same machine may connect. true = from anywhere that can reach the port.
+  allow_remote: false
+  # Largest file one upload may send (MiB).
+  max_upload_mb: 16

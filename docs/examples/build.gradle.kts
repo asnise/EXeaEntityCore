@@ -10,7 +10,7 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.2.build.+")
-    compileOnly("com.exea:exea-entity-core-api:1.1.0")
+    compileOnly("com.exea:exea-entity-core-api:1.2.0")
 }
 
 java {

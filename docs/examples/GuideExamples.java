@@ -10,6 +10,11 @@ import com.exea.entity.api.event.EXeaEntityDamageEvent;
 import com.exea.entity.api.event.EXeaEntityDeathEvent;
 import com.exea.entity.api.event.EXeaEntityRemoveEvent;
 import com.exea.entity.api.event.EXeaEntitySpawnEvent;
+import com.exea.entity.api.event.EXeaPhaseChangeEvent;
+import com.exea.entity.api.event.EXeaSkillCastEvent;
+import com.exea.entity.api.event.EXeaSkillEvent;
+import com.exea.entity.api.effect.EffectHandle;
+import com.exea.entity.api.effect.EffectOptions;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -222,7 +227,62 @@ public final class GuideExamples extends JavaPlugin implements Listener {
         return EXeaAPI.getInstance().spawn("vaelith", where, SpawnOptions.create().behavior(new FireballBehavior()));
     }
 
-    // --- 9. kill / remove ----------------------------------------------------------------------------
+    // --- 8. effects ------------------------------------------------------------------------------------
+    public void effects(EXeaEntity boss, Location where, Player player) {
+        EXeaAPI exea = EXeaAPI.getInstance();
+        exea.playEffect("ground_slam", where, EffectOptions.create().scale(1.5).yaw(player.getYaw()));
+        boss.playEffect("smoke_trail", "hand_r");
+        EffectHandle aura = boss.playEffect("aura_loop", null);
+        exea.playEffect("beam", boss.getDriver(), EffectOptions.create().target(player));
+        aura.stop();
+
+        exea.registerEffectLayer("lightning", ctx ->
+                ctx.getLocation().getWorld().strikeLightningEffect(ctx.getLocation()));
+    }
+
+    // --- 9. skills / moveset / phase ---------------------------------------------------------------------
+    public void manualSkills(Location where, Player player) {
+        EXeaEntity boss = EXeaAPI.getInstance().spawn("void_overseer", where, SpawnOptions.create().autoSkills(false));
+        if (!boss.castSkill("slam", player)) {
+            getLogger().info("slam not cast");
+        }
+        double cd = boss.getCooldown("slam");
+        String current = boss.getCurrentSkill();
+        String phase = boss.getPhase();
+        boss.setAutoSkills(true);
+
+        EXeaAPI.getInstance().registerSkillAction("chain_lightning", ctx -> {
+            if (ctx.getTarget() != null) ctx.getTarget().getWorld().strikeLightning(ctx.getTarget().getLocation());
+        });
+    }
+
+    @EventHandler
+    public void onSkillCast(EXeaSkillCastEvent event) {
+        if (event.getSkillId().equals("ult") && event.getTarget() instanceof Player p) {
+            p.sendMessage("§cบอสกำลังชาร์จท่าไม้ตาย!");
+        }
+    }
+
+    @EventHandler
+    public void onPhase(EXeaPhaseChangeEvent event) {
+        Bukkit.broadcastMessage("§5" + event.getEntity().getModelId() + " เข้า phase " + event.getTo());
+    }
+
+    @EventHandler
+    public void onSkillTag(EXeaSkillEvent event) {
+        if (event.getTag().equals("spawn_adds")) {
+            event.getLocation().getWorld().spawnEntity(event.getLocation(), EntityType.ZOMBIE);
+        }
+    }
+
+    // --- 10. health bar + soundtrack -----------------------------------------------------------------------
+    public void hudAndMusic(EXeaEntity boss, Location where) {
+        EXeaAPI.getInstance().spawn("void_overseer", where, SpawnOptions.create().healthBar("text", "bossbar"));
+        boss.setHealthBar("none");
+        boss.setMusicEnabled(false);
+    }
+
+    // --- 11. kill / remove ---------------------------------------------------------------------------
     public void clearArena() {
         for (EXeaEntity e : EXeaAPI.getInstance().getAll()) {
             if (e.getModelId().equals("void_overseer")) e.remove();   // no death, no rewards

@@ -1,0 +1,9 @@
+{
+  "display_name": "Void Overseer",
+  "name_color": "DARK_PURPLE",
+  "health": 250,
+  "attack_damage": 12,
+  "movement_speed": 0.26,
+  "hitbox_scale": 1.25,
+  "glow_bones": ["core", "orbiters"]
+}

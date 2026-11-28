@@ -14,7 +14,7 @@ a bone (a hand, a weapon tip) is, react to deaths, and write their own AI.
 | Server | Paper **26.2**, Java **25** |
 | Client | Vanilla Java Edition with 1.21.11+ item models (the pack is sent automatically) |
 | Dependencies | None at runtime (JOML ships with Paper) |
-| Version | 1.1.0 · see [CHANGELOG](CHANGELOG.md) |
+| Version | 1.2.0 · see [CHANGELOG](CHANGELOG.md) |
 
 ---
 
@@ -34,6 +34,26 @@ a bone (a hand, a weapon tip) is, react to deaths, and write their own AI.
 - **Effect keyframes.** The Blockbench *Effects* row plays sounds and particles at a bone, and deals
   area damage (`hit radius=3 damage=20 cone=120 bone=hand_r`). Any other line in a timeline script
   becomes an event your plugin can listen for.
+- **Effect presets.** JSON layers can make:
+  - fog, smoke, auras and beams
+  - ground slams with flying blocks, ground waves and cracks
+  - warning circles, cones and lines
+  - summon circles and item-model slashes
+
+  16 presets ship in the jar. Play them from an animation (`fx ground_slam bone=hand_r`), with
+  `/exea fx`, or from code. Other plugins can add their own layer types.
+- **Movesets.** A JSON file gives a model:
+  - skills with conditions and cooldowns
+  - timed hits in shapes, warnings, projectiles, dashes, leaps and teleports, summons, effects
+  - HP phases
+
+  EXea's AI casts them by itself, or your plugin calls `castSkill` in manual mode.
+- **Soundtracks.** `<id>_ost.json` plays boss music to nearby players and switches track with the HP
+  phase. Players mute it for themselves with `/ost off`.
+- **Health bar and hitbox.** Floating text, name tag and/or boss bar per model. An invisible hitbox
+  the size of the model rides it, so players hit what they see.
+- **EXea Studio.** A desktop app (Windows) to preview models as the plugin draws them, edit effect
+  presets and movesets, and send them to a running server. See [tools/studio](tools/studio/README.md).
 - **Lifecycle events.** Spawn, damage (cancellable, with a skill id), death (once, with the killer
   and damage per attacker) and remove (with a reason).
 - **Behaviors.** Each entity gets its own AI object. Extend `DefaultBehavior` to change only part of
@@ -69,7 +89,7 @@ y = 0. Name the animations `idle`, `move`, `attack_*` and `death` for the defaul
 export the model with Node.js 18+:
 
 ```bash
-node tools/exea_exporter.js "MyBoss.bbmodel" my_boss --server /path/to/server/plugins/EXeaEntityCore
+node tools/exporter/exea_exporter.js "MyBoss.bbmodel" my_boss --server /path/to/server/plugins/EXeaEntityCore
 ```
 
 Run `/exea reload` in game, then `/exea spawn my_boss`.
@@ -78,7 +98,7 @@ An optional `my_boss_meta.json` next to the `.bbmodel` sets the name, health, da
 glowing bones, sounds and particles. The full key list is in [docs/API.md](docs/API.md#2-add-a-model-no-rebuild).
 
 There is also a Blockbench plugin that exports from the File menu:
-[`tools/blockbench_plugin/exea_entity_exporter.js`](tools/blockbench_plugin/exea_entity_exporter.js).
+[`tools/exporter/blockbench_plugin/exea_entity_exporter.js`](tools/exporter/blockbench_plugin/exea_entity_exporter.js).
 Load it with *File → Plugins → Load Plugin from File*.
 
 Model rules (bone budget, the mesh size limit, unsupported animation features):
@@ -98,7 +118,7 @@ depend: [EXeaEntityCore]   # or softdepend, and check that it is enabled
 dependencies {
     compileOnly(files("libs/EXeaEntityCore.jar"))
     // or, after `gradlew publishToMavenLocal` in this project:
-    // compileOnly("com.exea:exea-entity-core-api:1.1.0")   with repositories { mavenLocal() }
+    // compileOnly("com.exea:exea-entity-core-api:1.2.0")   with repositories { mavenLocal() }
 }
 ```
 
@@ -127,18 +147,25 @@ guide compiles; they are collected in [docs/examples/GuideExamples.java](docs/ex
 
 ## Commands and permissions
 
-All commands need `exea.admin` (default: op). `/ex` is an alias.
+`/exea` needs `exea.admin` (default: op). `/ex` is an alias.
 
 | Command | |
 |---|---|
 | `/exea spawn <id> [ai\|noai]` | Spawn a model at you (`noai` = statue) |
 | `/exea anim play <name>` / `stop` | Control the nearest model (20 blocks) |
 | `/exea bone <bone>` | Mark a bone's position with particles for 5 s |
+| `/exea fx <id> [scale]` / `fx list` / `fx stop` | Play an effect preset in front of you |
+| `/exea skill <id>` / `list` / `auto` / `manual` / `cancel` | Cast or control the nearest model's skills |
+| `/exea healthbar <text\|name\|bossbar\|none>...` | Change how the nearest model shows its health |
+| `/exea ost list` / `on` / `off` | List soundtracks; mute or unmute the nearest model |
 | `/exea stats` | Work per second: bone updates, carrier moves, poses, hidden ticks |
 | `/exea list` | Live models |
 | `/exea kill` | Remove all models |
 | `/exea pack` | Send the model pack to you again |
 | `/exea reload` | Reload models, rebuild the pack, resend it to online players |
+
+Players: `/ost [on|off]` (alias `/bossmusic`, permission `exea.ost`, default: everyone) turns boss
+music on or off for themselves.
 
 ## Building
 
@@ -160,8 +187,9 @@ src/main/java/com/exea/entity/
   core/           engine (not API): model loading, animation, rendering, pack server, commands
 src/main/resources/models/   models bundled in the jar (<id>_bones.json, <id>_anims.json)
 pack/            resource pack bundled in the jar (served by the pack server)
-tools/           exea_exporter.js, Blockbench plugin, model inspectors
-docs/            API reference, Thai guide, modeling rules
+tools/exporter/  exea_exporter.js (CLI) and the Blockbench plugin
+docs/            API reference, Thai guide, modeling rules, effect/moveset formats
+schemas/         JSON Schemas for effect presets and movesets
 ```
 
 Only `com.exea.entity.api` is a stable API. Classes in `core` can change in any release.
@@ -172,7 +200,9 @@ Only `com.exea.entity.api` is a stable API. Classes in `core` can change in any 
   a boss.
 - Keyframes cannot use Molang expressions (they read as 0). Bezier keyframes play as linear. Global
   rotation plays as local.
-- The hitbox is the driver's box. A model can be larger than its hitbox.
+- The model-sized hitbox is one upright box (an `Interaction`), not the model's shape.
+- Minecraft cannot start a sound part-way, so a player who walks into a fight hears the track from
+  its start.
 
 ## Support
 
